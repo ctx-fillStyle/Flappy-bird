@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Flappy Bird JS</title>
+    <style>
+        body { margin: 0; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; background: #70c5ce; }
+        canvas { border: 2px solid #000; background: #fff; }
+    </style>
+</head>
+<body>
+
+<canvas id="canvas" width="320" height="480"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+// Variáveis do Jogo
+let frames = 0;
+const gravity = 0.25;
+const jump = 4.6;
+let score = 0;
+
+// Objeto Pássaro
+const bird = {
+    x: 50,
+    y: 150,
+    w: 34,
+    h: 24,
+    velocity: 0,
+    draw() {
+        ctx.fillStyle = "#ff0";
+        ctx.fillRect(this.x, this.y, this.w, this.h);
+    },
+    update() {
+        this.velocity += gravity;
+        this.y += this.velocity;
+
+        // Colisão com o chão
+        if (this.y + this.h >= canvas.height) {
+            this.y = canvas.height - this.h;
+            resetGame();
+        }
+    }
+};
+
+// Canos
+const pipes = {
+    position: [],
+    gap: 100,
+    draw() {
+        ctx.fillStyle = "#2e7d32";
+        for(let p of this.position) {
+            ctx.fillRect(p.x, 0, 50, p.top); // Cano superior
+            ctx.fillRect(p.x, p.top + this.gap, 50, canvas.height); // Cano inferior
+        }
+    },
+    update() {
+        if (frames % 100 === 0) {
+            this.position.push({
+                x: canvas.width,
+                top: Math.random() * (canvas.height - 150) + 20
+            });
+        }
+        for(let p of this.position) {
+            p.x -= 2;
+
+            // Colisão com canos
+            if (bird.x + bird.w > p.x && bird.x < p.x + 50 &&
+                (bird.y < p.top || bird.y + bird.h > p.top + this.gap)) {
+                resetGame();
+            }
+
+            // Pontuação
+            if (p.x === 0) score++;
+        }
+        if (this.position.length > 0 && this.position[0].x < -50) this.position.shift();
+    }
+};
+
+function resetGame() {
+    bird.y = 150;
+    bird.velocity = 0;
+    pipes.position = [];
+    score = 0;
+}
+
+// Controles
+window.addEventListener("mousedown", () => bird.velocity = -jump);
+window.addEventListener("keydown", (e) => { if(e.code === "Space") bird.velocity = -jump; });
+
+function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    bird.update();
+    bird.draw();
+    pipes.update();
+    pipes.draw();
+
+    ctx.fillStyle = "#000";
+    ctx.font = "20px Arial";
+    ctx.fillText(`Score: ${score}`, 10, 25);
+
+    frames++;
+    requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>
